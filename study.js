@@ -289,7 +289,21 @@ function buildSlices() {
       if(!base && i%23===0 && q>52)heatArrow(arrows,[...row.slice(0,3),q/cond.heatR]);
     });
     return [cut,{spots,arrows}];
-  }));
+  }).concat([["all",(()=>{
+    const spots=makeTrace(false,3), c=scalpCentre();
+    thermal.scalp.forEach((row,i)=>{
+      const U=base ? 1/(b.eps_mm[i]/1000/K_EPS+b.shell_mm[i]/1000/K_SHELL+1/h) : row[3]/10*cond.hR;
+      const d=row.slice(0,3).map((v,k)=>v-c[k]), n=Math.hypot(...d)||1;
+      addDot(spots,row.slice(0,3).map((v,k)=>v+d[k]/n*1.2),heatInk(U*(who.T[z[i]]-cond.air)),.95);
+    });
+    return {spots,arrows:makeTrace(false,3)};
+  })()]]));
+}
+let scalpMid;
+function scalpCentre() {
+  if(scalpMid)return scalpMid;
+  const n=thermal.scalp.length, m=[0,1,2].map(k=>thermal.scalp.reduce((s,r)=>s+r[k],0)/n);
+  return scalpMid=[m[0],m[1],m[2]-70];
 }
 // Recolour and re-time everything for new driving conditions, and update the readouts.
 function applyConditions() {
@@ -397,7 +411,8 @@ function airTrace() {
   const heat=state.layer==="heat",inside=state.thermalView==="cut";
   const trace=makeTrace(true,heat ? 4.3 : 5.0);
   if(state.helmet==="baseline"){
-    const {spots}=slices[state.offset];
+    const {spots}=slices[state.coolOnly ? "all" : state.offset];
+    if(state.coolOnly)trace.overlay=false;
     trace.dots.push(...spots.dots);trace.dc.push(...spots.dc);trace.opacity.push(...spots.opacity);
     return trace;
   }
@@ -407,7 +422,8 @@ function airTrace() {
     for(let j=0;j<18;j++)trace.smoke.push(exhaustPuff(port.center,j+19*i,state.airTime));
   }
   if(!inside)return trace;
-  const {spots,arrows}=slices[state.offset];
+  if(state.coolOnly)trace.overlay=false;
+  const {spots,arrows}=slices[state.coolOnly ? "all" : state.offset];
   if(heat){
     trace.dots.push(...spots.dots);trace.dc.push(...spots.dc);trace.opacity.push(...spots.opacity);
   }
@@ -440,7 +456,7 @@ function paintThermal() {
     {m:models.visor,color:[.21,.37,.52],cut,static:true,material:"mirror"}
   ];
   if(only){
-    batches.push({m:models.head,color:[.72,.73,.76],cut,static:true},
+    batches.push({m:models.head,color:[.72,.73,.76],cut:2000,static:true},
       ...(state.helmet==="ours" ? [{m:models.gyroid,color:[.30,.64,.72],cut,static:true}] : []));
   }else if(inside){
     const ours=state.helmet==="ours";
