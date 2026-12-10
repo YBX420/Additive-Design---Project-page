@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Interactive roll-bar impact and airflow replay of the Gyroid karting helmet">
-  <title>Gyroid Helmet · Interactive Demo</title>
+  <meta name="description" content="Roll-bar impact and airflow results of the Gyroid karting helmet">
+  <title>Gyroid Helmet</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="simulation-data.js"></script>
   <script defer src="renderer.js"></script>
@@ -14,7 +14,7 @@
   <header class="bar">
     <div class="bar-inner">
       <span class="brand">Gyroid Helmet</span>
-      <nav class="tabs" aria-label="Demo">
+      <nav class="tabs" aria-label="Sections">
         <a href="#impact" data-nav="impact"><strong>Impact</strong><span>Roll-bar strike</span></a>
         <a href="#thermal" data-nav="thermal"><strong>Airflow</strong><span>Cooling</span></a>
       </nav>
@@ -28,7 +28,7 @@
       <p class="lede">Replay a roll-bar impact. Cut the helmet open and watch air carry heat off the scalp.</p>
     </section>
 
-    <noscript><p class="status">Turn on JavaScript to view the 3D demo.</p></noscript>
+    <noscript><p class="status">Turn on JavaScript to view the 3D models.</p></noscript>
     <p id="loading" class="status" role="status"><span class="spinner" aria-hidden="true"></span>Loading 3D models…</p>
 
     <section id="impact-panel" class="panel" aria-labelledby="impact-title" hidden>
@@ -114,6 +114,6 @@
       <div id="sources-body"></div>
     </details>
   </main>
-  <footer><span>Gyroid karting helmet · coursework companion</span></footer>
+  <footer><span>Gyroid karting helmet · Additive Design coursework</span></footer>
 </body>
 </html>

@@ -1,6 +1,6 @@
-# Gyroid Helmet: interactive project page
+# Gyroid Helmet: project page
 
-Companion page for the Gyroid karting helmet (Additive Design coursework).
+Project page for the Gyroid karting helmet (Additive Design coursework).
 Open `index.html` in a browser; everything runs locally, with no build step or server.
 
 - **Impact:** LS-DYNA replay of an 8.3 m/s rear-upper roll-bar strike with a 6.1 kg headform.
