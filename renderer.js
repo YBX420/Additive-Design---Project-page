@@ -33,7 +33,7 @@ void main(){
 const fragmentSource = `
 precision highp float;
 varying vec3 normal,ink,world;
-uniform float clipY,lighting,point,material;
+uniform float clipY,lighting,point,material,opacity;
 uniform vec3 eye;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(125.7,73.3)))*43758.5453);}
@@ -98,7 +98,7 @@ void main(){
     result+=strip*vec3(.14,.17,.20);
     result+=pow(max(0.,dot(N,normalize(L+eye))),32.)*vec3(.21,.25,.29);
   }
-  gl_FragColor=vec4(clamp(mix(ink,result,lighting),0.,1.),1.);
+  gl_FragColor=vec4(clamp(mix(ink,result,lighting),0.,1.),opacity);
 }`;
 
 const materialIds={carbon:1,mirror:2};
@@ -116,7 +116,7 @@ function webRenderer(canvas){
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const uniforms=Object.fromEntries(["ct","rt","up","eye","sc","clipY","lighting","dotSize","point","material"].map(n=>[n,gl.getUniformLocation(program,n)]));
+  const uniforms=Object.fromEntries(["ct","rt","up","eye","sc","clipY","lighting","dotSize","point","material","opacity"].map(n=>[n,gl.getUniformLocation(program,n)]));
   const streams=["p","n","col"].map(name=>{
     const id=gl.getAttribLocation(program,name);
     gl.enableVertexAttribArray(id);
@@ -164,13 +164,26 @@ function webRenderer(canvas){
     gl.uniform3fv(uniforms.ct,c.center);gl.uniform3fv(uniforms.eye,c.eye);gl.uniform3fv(uniforms.rt,c.right);
     gl.uniform3fv(uniforms.up,c.up);gl.uniform2f(uniforms.sc,2*c.scale/w,2*c.scale/h);
     gl.uniform1f(uniforms.point,0);gl.uniform1f(uniforms.dotSize,1);
-    for(const batch of batches){
-      gl.uniform1f(uniforms.clipY,batch.cut??2000);gl.uniform1f(uniforms.lighting,batch.light??1);
-      gl.uniform1f(uniforms.material,materialIds[batch.material]||0);
-      drawMesh(batch);
-      gl.drawArrays(gl.TRIANGLES,0,batch.m.i.length);
-    }
-    if(!trace)return;
+    gl.uniform1f(uniforms.opacity,1);
+    const meshPass=list=>{
+      for(const batch of list){
+        gl.uniform1f(uniforms.clipY,batch.cut??2000);gl.uniform1f(uniforms.lighting,batch.light??1);
+        gl.uniform1f(uniforms.material,materialIds[batch.material]||0);gl.uniform1f(uniforms.opacity,batch.opacity??1);
+        drawMesh(batch);
+        gl.drawArrays(gl.TRIANGLES,0,batch.m.i.length);
+      }
+    };
+    meshPass(batches.filter(b=>!(b.opacity<1)));
+    // See-through meshes go last, over the air traces, without writing depth.
+    const glass=batches.filter(b=>b.opacity<1);
+    const drawGlass=()=>{
+      if(!glass.length)return;
+      gl.enable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      meshPass(glass);
+      gl.uniform1f(uniforms.opacity,1);gl.depthMask(true);
+    };
+    if(!trace){drawGlass();return;}
     gl.uniform1f(uniforms.clipY,2000);gl.uniform1f(uniforms.lighting,0);gl.uniform1f(uniforms.material,0);
     gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     if(trace.smoke?.length){
@@ -186,6 +199,7 @@ function webRenderer(canvas){
     for(let j=0;j<attrs.length;j+=3)attrs[j+1]=trace.opacity?.[j/3]??1;
     unlit(trace.dots,trace.dc,gl.POINTS,1,(trace.dotSize||3.8)*dpr,attrs);
     gl.depthMask(true);
+    drawGlass();
   };
 }
 

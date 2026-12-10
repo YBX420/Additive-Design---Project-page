@@ -457,7 +457,7 @@ function paintThermal() {
   ];
   if(only){
     batches.push({m:models.head,color:[.72,.73,.76],cut:2000,static:true},
-      ...(state.helmet==="ours" ? [{m:models.gyroid,color:[.30,.64,.72],cut,static:true}] : []));
+      ...(state.helmet==="ours" ? [{m:models.gyroid,color:[.30,.64,.72],static:true,opacity:.28}] : []));
   }else if(inside){
     const ours=state.helmet==="ours";
     batches.push({m:models.head,color:[.66,.67,.70],cut,static:true},
