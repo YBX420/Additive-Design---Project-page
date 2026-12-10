@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Interactive roll-bar impact and airflow replay of the R30 Gyroid karting helmet">
+  <meta name="description" content="Interactive roll-bar impact and airflow replay of the Gyroid karting helmet">
   <title>Gyroid Helmet · Interactive Demo</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="simulation-data.js"></script>
@@ -14,16 +14,16 @@
   <header class="bar">
     <div class="bar-inner">
       <span class="brand">Gyroid Helmet</span>
-      <nav class="switch" aria-label="Demo">
-        <a href="#impact" data-nav="impact">Impact</a>
-        <a href="#thermal" data-nav="thermal">Airflow</a>
+      <nav class="tabs" aria-label="Demo">
+        <a href="#impact" data-nav="impact"><strong>Impact</strong><span>Roll-bar strike</span></a>
+        <a href="#thermal" data-nav="thermal"><strong>Airflow</strong><span>Cooling</span></a>
       </nav>
+      <span aria-hidden="true"></span>
     </div>
   </header>
 
   <main>
     <section class="hero">
-      <p class="eyebrow">R30 · Interactive demo</p>
       <h1>Gyroid Helmet.</h1>
       <p class="lede">Replay a roll-bar impact. Cut the helmet open and watch air carry heat off the scalp.</p>
     </section>
@@ -38,14 +38,14 @@
       </div>
       <div class="impact-views">
         <figure class="viewport base">
-          <div class="stage"><canvas id="eps-view" class="model" aria-label="Baseline R30, 3D model"></canvas></div>
+          <div class="stage"><canvas id="eps-view" class="model" aria-label="Baseline helmet, 3D model"></canvas></div>
           <figcaption>
             <div><h3>Baseline</h3><p>Liner at impact point <output id="eps-thickness"></output></p></div>
             <div class="peak"><strong id="base-peak"></strong><span>peak</span></div>
           </figcaption>
         </figure>
         <figure class="viewport gyro">
-          <div class="stage"><canvas id="gyro-view" class="model" aria-label="Our R30, 3D model"></canvas></div>
+          <div class="stage"><canvas id="gyro-view" class="model" aria-label="Our helmet, 3D model"></canvas></div>
           <figcaption>
             <div><h3>Ours</h3><p>Liner at impact point <output id="gyro-thickness"></output></p></div>
             <div class="peak"><strong id="gyro-peak"></strong><span>peak</span></div>
@@ -70,7 +70,7 @@
     <section id="thermal-panel" class="panel" aria-labelledby="thermal-title" hidden>
       <div class="panel-head">
         <h2 id="thermal-title">Airflow and cooling.</h2>
-        <p>Ours: R30 with Gyroid air channels · Baseline: the same helmet filled solid</p>
+        <p>Ours: Gyroid air channels · Baseline: the same helmet filled solid</p>
       </div>
       <div class="conditions" aria-label="Driving conditions">
         <label class="slider"><span>Driving speed</span><input id="speed" type="range" min="15" max="110" step="0.1"><output id="speed-out"></output></label>
@@ -114,6 +114,6 @@
       <div id="sources-body"></div>
     </details>
   </main>
-  <footer><span>R30 Gyroid karting helmet · coursework companion</span></footer>
+  <footer><span>Gyroid karting helmet · coursework companion</span></footer>
 </body>
 </html>
