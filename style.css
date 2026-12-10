@@ -114,6 +114,9 @@ output { font-variant-numeric: tabular-nums; min-width: 6ch; color: var(--muted)
 .outlet-dot { min-width: 22px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 980px; font-size: .68rem; font-weight: 600; color: #fff; background: var(--warm) }
 .thermal-key { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 20px; font-size: .78rem; color: var(--muted) }
 .thermal-key .gradient { width: clamp(70px, 11vw, 140px); height: 6px; border-radius: 3px; background: linear-gradient(90deg,#0070e3,#1aa8cc,#f59e1f,#e64d26) }
+.toggles { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px }
+.key-gap { width: 10px }
+.thermal-key .gradient.air { background: linear-gradient(90deg,#2985f2,#805cdb,#db388f) }
 .thermal-key .gradient.heat { background: linear-gradient(90deg,#4d8cf2,#26b39e,#f2ad33,#e64d2e) }
 .material-chip { padding: 2px 10px; border-radius: 980px; background: var(--fill); color: var(--text) }
 .thermal-data { background: var(--card); border-radius: 18px; border: 1px solid rgba(0,0,0,.08); padding: 20px; display: flex; flex-direction: column; gap: 4px }

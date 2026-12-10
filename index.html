@@ -86,7 +86,10 @@
           </div>
           <figcaption>
             <div><h3 id="thermal-view-title"></h3><p id="thermal-view-subtitle"></p></div>
-            <div class="segmented" role="group" aria-label="Helmet"><button type="button" data-helmet="ours" aria-pressed="true">Ours</button><button type="button" data-helmet="baseline" aria-pressed="false">Baseline</button></div>
+            <div class="toggles">
+              <div class="segmented" role="group" aria-label="Show"><button type="button" data-show="all" aria-pressed="true">Whole helmet</button><button type="button" data-show="cooling" aria-pressed="false">Cooling layer</button></div>
+              <div class="segmented" role="group" aria-label="Helmet"><button type="button" data-helmet="ours" aria-pressed="true">Ours</button><button type="button" data-helmet="baseline" aria-pressed="false">Baseline</button></div>
+            </div>
           </figcaption>
           <div class="thermal-key" id="thermal-key"></div>
         </figure>

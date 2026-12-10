@@ -4,7 +4,7 @@ const byId = id => document.getElementById(id);
 const buttons = selector => Array.from(document.querySelectorAll(selector));
 const state = {
   mode: "impact", impactTime: 0, airTime: 0, active: false,
-  cut: true, layer: "heat", offset: 18, thermalView: "cut", outlet: "all", rear: false, helmet: "ours",
+  cut: true, layer: "heat", offset: 18, thermalView: "cut", outlet: "all", rear: false, helmet: "ours", coolOnly: false,
   yaw: 0, pitch: 0, zoom: 1
 };
 const airColors = [[0,.44,.89],[.10,.66,.80],[.96,.62,.12],[.90,.30,.15]];
@@ -20,7 +20,7 @@ let thermalTrails;
 // From the paired Gyroid runs at 35 and 245 Pa (1.8 mm): flow ∝ Δp^0.50, scalp heat ∝ Δp^0.34.
 // Scalp heat scales with (35 − T_air) for forced convection with constant properties.
 const RHO_HALF = .6125, BASE_PA = 35, BASE_KMH = 3.6*Math.sqrt(BASE_PA/RHO_HALF), FIT_KMH = [BASE_KMH, 72];
-const cond = {kmh: BASE_KMH, air: 25, flowR: 1, heatR: 1, hR: 1, rise: 1};
+const cond = {kmh: BASE_KMH, air: 25, flowR: 1, heatR: 1, hR: 1, rise: 1, airK: 1};
 // Baseline: our own helmet with the air channels, Gyroid inserts and front inlet filled with EPS. No air moves
 // inside it, so each scalp point loses heat only by conduction through the filled EPS (thickness measured
 // along the head normal up to the shell, tools/build_baseline.py) and the shell, then by convection to the
@@ -235,7 +235,9 @@ function makeTrace(overlay,dotSize) {
 }
 function addLine(trace,a,b,c,d=c) { trace.lines.push(...a,...b); trace.lc.push(...c,...d); }
 function addDot(trace,p,c,opacity=1) { trace.dots.push(...p); trace.dc.push(...c); trace.opacity.push(opacity); }
-function flowInk() { return [.16,.52,.95]; }
+const AIR_COLORS = [[.16,.52,.95],[.50,.36,.86],[.86,.22,.56]];   // air in -> warmest air
+let airRiseK = 10;                                                   // K, warmest path-line air above inlet (CFD)
+function flowInk(T) { return colorAt(AIR_COLORS,(T-(thermal.case.tin-273.15))/airRiseK); }   // path-line T is in °C
 function heatInk(q) { return colorAt(fluxColors,q/450); }
 function heatArrow(trace,row) {
   const [x,y,z,q]=row, strength=clamp(q*cond.heatR/440,.12,1);
@@ -249,6 +251,8 @@ function heatArrow(trace,row) {
 }
 
 function prepareThermal() {
+  const temps=thermal.routes.flatMap(r=>r.samples.map(s=>s[3])).sort((a,b)=>a-b);
+  airRiseK=Math.max(.5,temps[Math.floor(temps.length*.98)]-(thermal.case.tin-273.15));
   const routes=thermal.routes.map(route=>{
     const curve=roundRoute(route.samples);
     const points=curve.filter((_,i)=>i%2===0||i===curve.length-1);
@@ -293,6 +297,7 @@ function applyConditions() {
   const f=thermal.case.final, mdot=thermal.outlets.reduce((s,p)=>s+p.massFlow,0)*cond.flowR;   // g/s
   const ours=person("ours"), base=person("baseline");
   const tout=cond.air+ours.heat/(mdot*1.006);
+  cond.airK=(tout-cond.air)/(f.T_out-thermal.case.tin);         // path-line air rise, scaled like the outlet
   thermalTrails.slices=buildSlices();
   const t=v=>v.toFixed(1)+" °C";
   byId("speed-out").textContent=Math.round(cond.kmh)+" km/h";
@@ -396,8 +401,8 @@ function airTrace() {
     trace.dots.push(...spots.dots);trace.dc.push(...spots.dc);trace.opacity.push(...spots.opacity);
     return trace;
   }
-  windTunnel(trace,state.airTime);
-  for(const [i,port] of thermal.outlets.entries()){
+  if(!state.coolOnly)windTunnel(trace,state.airTime);
+  if(!state.coolOnly)for(const [i,port] of thermal.outlets.entries()){
     if(state.outlet!=="all" && i!==Number(state.outlet))continue;
     for(let j=0;j<18;j++)trace.smoke.push(exhaustPuff(port.center,j+19*i,state.airTime));
   }
@@ -429,11 +434,15 @@ function paintThermal() {
   const view=canvases.air, {w,h,dpr}=size(view), c=camera(w,h);
   const inside=state.thermalView==="cut";
   const cut=inside ? state.offset : 2000, cutIndex=cut===18 ? 0 : 1, models=thermal.models;
-  const batches=[
+  const only=state.coolOnly && inside;
+  const batches=only ? [] : [
     {m:models.shell,color:[.29,.37,.45],cut,static:true,material:"carbon"},
     {m:models.visor,color:[.21,.37,.52],cut,static:true,material:"mirror"}
   ];
-  if(inside){
+  if(only){
+    batches.push({m:models.head,color:[.72,.73,.76],cut,static:true},
+      ...(state.helmet==="ours" ? [{m:models.gyroid,color:[.30,.64,.72],cut,static:true}] : []));
+  }else if(inside){
     const ours=state.helmet==="ours";
     batches.push({m:models.head,color:[.66,.67,.70],cut,static:true},
       {m:models.liner,color:[.88,.89,.91],cut,static:true},
@@ -453,7 +462,7 @@ function paintThermal() {
     label.style.left=clamp(100*px/w,key==="inlet"?14:6,94)+"%";
     label.style.top=clamp(100*py/h+(key==="scalp"?8:-3),9,93)+"%";
     const focus=key.startsWith("out") && state.outlet!=="all";
-    const hidden=(state.helmet==="baseline" && key!=="scalp")||state.zoom>1.55||(focus && key!=="out"+state.outlet);
+    const hidden=(state.helmet==="baseline" && key!=="scalp")||(state.coolOnly && key!=="scalp")||state.zoom>1.55||(focus && key!=="out"+state.outlet);
     label.style.opacity=hidden?"0":"1";
     if(key.startsWith("out")&&!hidden)portLabels.push({label,x:100*px/w});
   }
@@ -548,7 +557,8 @@ function interact(view) {
 function setLegend() {
   const ours=state.helmet==="ours";
   byId("thermal-key").innerHTML='<span>Scalp heat flux</span><span>0</span><span class="gradient heat" aria-hidden="true"></span><span>≥450 W/m²</span>'+
-    (ours ? '<span class="path-key">Air path</span>' : '<span>No air inside</span>');
+    (ours ? '<span class="key-gap"></span><span>Air</span><span>'+cond.air.toFixed(1)+' °C</span><span class="gradient air" aria-hidden="true"></span><span>'+
+      (cond.air+airRiseK*cond.airK).toFixed(1)+' °C</span>' : '<span class="key-gap"></span><span>No air inside</span>');
   byId("thermal-view-title").textContent=ours ? "Ours" : "Baseline";
   byId("thermal-view-subtitle").textContent=ours ? "Gyroid air channels over the scalp · Fluent CFD" : "Same helmet, channels and front inlet filled with EPS · conduction only";
 }
@@ -566,6 +576,11 @@ function bindControls() {
   byId("impact-cut").addEventListener("click",e=>{
     state.cut=!state.cut;e.currentTarget.setAttribute("aria-pressed",String(state.cut));resetCamera();queue();
   });
+  buttons("[data-show]").forEach(button=>button.addEventListener("click",()=>{
+    state.coolOnly=button.dataset.show==="cooling";
+    buttons("[data-show]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+    queue();
+  }));
   buttons("[data-helmet]").forEach(button=>button.addEventListener("click",()=>{
     state.helmet=button.dataset.helmet;
     buttons("[data-helmet]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
